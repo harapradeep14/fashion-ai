@@ -1,0 +1,620 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StyleAI — AI Fashion Advisor</title>
+  <style>
+    :root {
+      --clr-bg-start: #FFDAB9;
+      --clr-bg-end: #E6E6FA;
+      --clr-gold: #C9A84C;
+      --clr-gold-light: #e0c778;
+      --clr-gold-dark: #a88a38;
+      --clr-text: #2d2d2d;
+      --clr-text-muted: #6e6e6e;
+      --clr-white: #ffffff;
+      --clr-card-bg: rgba(255, 255, 255, 0.55);
+      --clr-glass-border: rgba(255, 255, 255, 0.45);
+      --clr-drop-zone-bg: rgba(255, 255, 255, 0.35);
+      --clr-overlay: rgba(30, 20, 15, 0.85);
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 22px;
+      --transition: 0.3s cubic-bezier(.4, 0, .2, 1);
+      --font-body: 'Inter', sans-serif;
+      --font-display: 'Playfair Display', serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-body);
+      color: var(--clr-text);
+      background: linear-gradient(135deg, var(--clr-bg-start) 0%, var(--clr-bg-end) 100%);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    .hidden { display: none !important; }
+    .gold { color: var(--clr-gold); }
+
+    .app-container {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: rgba(255, 255, 255, 0.5);
+      backdrop-filter: blur(20px);
+      border-right: 1px solid var(--clr-glass-border);
+    }
+
+    .sidebar-inner { padding: 32px 22px; }
+
+    .logo { margin-bottom: 32px; }
+    .logo h1 { font-family: var(--font-display); font-size: 1.75rem; font-weight: 700; }
+    .tagline { font-size: 0.78rem; color: var(--clr-text-muted); text-transform: uppercase; }
+
+    .panel {
+      background: var(--clr-card-bg);
+      border: 1px solid var(--clr-glass-border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .panel-title { font-family: var(--font-display); font-size: 1rem; font-weight: 600; margin-bottom: 4px; }
+    .panel-subtitle { font-size: 0.75rem; color: var(--clr-text-muted); margin-bottom: 14px; }
+
+    .swatch-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .swatch {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.45);
+      border: 2px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 12px 6px;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .swatch-circle {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.7);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .swatch.active {
+      border-color: var(--clr-gold);
+      background: rgba(201, 168, 76, 0.08);
+    }
+
+    .swatch-label { font-size: 0.78rem; font-weight: 600; }
+
+    .main-content {
+      padding: 48px 40px;
+      max-width: 900px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .section-title { font-family: var(--font-display); font-size: 1.65rem; font-weight: 700; margin-bottom: 6px; }
+    .section-subtitle { color: var(--clr-text-muted); font-size: 0.88rem; margin-bottom: 28px; }
+
+    .gender-toggle { display: flex; gap: 8px; margin-bottom: 22px; }
+
+    .gender-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 10px 24px;
+      border: 2px solid var(--clr-glass-border);
+      background: rgba(255, 255, 255, 0.4);
+      border-radius: 50px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--clr-text-muted);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .gender-btn.active {
+      border-color: var(--clr-gold);
+      background: rgba(201, 168, 76, 0.1);
+      color: var(--clr-text);
+      font-weight: 600;
+    }
+
+    .drop-zone {
+      position: relative;
+      border: 2.5px dashed rgba(201, 168, 76, 0.35);
+      border-radius: var(--radius-lg);
+      background: var(--clr-drop-zone-bg);
+      backdrop-filter: blur(10px);
+      padding: 48px 32px;
+      text-align: center;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .drop-zone:hover {
+      border-color: var(--clr-gold);
+      background: rgba(255, 255, 255, 0.55);
+      transform: translateY(-2px);
+    }
+
+    .camera-icon {
+      width: 72px;
+      height: 72px;
+      background: linear-gradient(135deg, var(--clr-gold-light), var(--clr-gold));
+      border-radius: 50%;
+      margin: 0 auto 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: breathe 3s ease-in-out infinite;
+      box-shadow: 0 4px 18px rgba(201, 168, 76, 0.25);
+    }
+
+    @keyframes breathe {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
+    .analyze-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 28px;
+      padding: 14px 36px;
+      background: linear-gradient(135deg, var(--clr-gold), var(--clr-gold-dark));
+      color: white;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: var(--transition);
+      box-shadow: 0 4px 18px rgba(201, 168, 76, 0.3);
+    }
+
+    .analyze-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 24px rgba(201, 168, 76, 0.4);
+    }
+
+    .analyze-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .loading-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--clr-overlay);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .loading-spinner {
+      width: 48px;
+      height: 48px;
+      border: 3px solid rgba(255, 255, 255, 0.1);
+      border-top-color: var(--clr-gold);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-bottom: 12px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loading-progress-bar {
+      width: 200px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 2px;
+      margin-top: 12px;
+      overflow: hidden;
+    }
+
+    .loading-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--clr-gold);
+      transition: width 0.3s;
+    }
+
+    .reco-block {
+      background: var(--clr-card-bg);
+      border: 1px solid var(--clr-glass-border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      margin-bottom: 22px;
+      backdrop-filter: blur(12px);
+    }
+
+    .reco-title {
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    .reco-text {
+      background: rgba(255, 255, 255, 0.6);
+      padding: 16px;
+      border-radius: 8px;
+      white-space: pre-wrap;
+      line-height: 1.8;
+      font-size: 0.9rem;
+    }
+
+    .palette-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .palette-chip { flex: 1; height: 40px; border-radius: 6px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1); }
+
+    .drop-zone-preview img {
+      max-width: 100%;
+      max-height: 250px;
+      border-radius: 8px;
+    }
+
+    .remove-image-btn {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      background: black;
+      color: white;
+      border-radius: 50%;
+      border: none;
+      width: 24px;
+      height: 24px;
+      cursor: pointer;
+    }
+
+    .error-message {
+      background: #fee;
+      border: 1px solid #fcc;
+      color: #c00;
+      padding: 12px;
+      border-radius: 8px;
+      margin-top: 12px;
+      font-size: 0.85rem;
+    }
+
+    @media (max-width: 768px) {
+      .app-container { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+      .main-content { padding-top: 40px; }
+    }
+  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet" />
+</head>
+
+<body>
+  <div id="loadingOverlay" class="loading-overlay hidden">
+    <div style="text-align: center;">
+      <div class="loading-spinner"></div>
+      <p style="color: white; font-weight: 500;">AI is Analyzing Your Style...</p>
+      <div class="loading-progress-bar">
+        <div class="loading-progress-fill" id="loadingProgressFill"></div>
+      </div>
+    </div>
+    <canvas id="particleCanvas" style="position:absolute; inset:0; pointer-events:none;"></canvas>
+  </div>
+
+  <div class="app-container">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-inner">
+        <div class="logo">
+          <h1>Style<span class="gold">AI</span></h1>
+          <p class="tagline">Personalized Fashion AI</p>
+        </div>
+
+        <section class="panel">
+          <h2 class="panel-title">Skin Tone</h2>
+          <div class="swatch-grid">
+            <button class="swatch active" data-tone="Fair">
+              <span class="swatch-circle" style="background:#FFE0C4"></span>
+              <span class="swatch-label">Fair</span>
+            </button>
+            <button class="swatch" data-tone="Medium">
+              <span class="swatch-circle" style="background:#D2AA82"></span>
+              <span class="swatch-label">Medium</span>
+            </button>
+            <button class="swatch" data-tone="Olive">
+              <span class="swatch-circle" style="background:#B49B6E"></span>
+              <span class="swatch-label">Olive</span>
+            </button>
+            <button class="swatch" data-tone="Deep">
+              <span class="swatch-circle" style="background:#785037"></span>
+              <span class="swatch-label">Deep</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel-title">AI Model</h2>
+          <select id="modelSelect" style="width:100%; padding:8px; border-radius:6px; border:1px solid #ddd;">
+            <option value="llama-3.2-90b-vision-preview">Llama 3.2 90B Vision (Recommended)</option>
+            <option value="llama-3.3-70b-versatile">Llama 3.3 70B</option>
+            <option value="mixtral-8x7b-32768">Mixtral 8x7B</option>
+            <option value="gemma-7b-it">Gemma 7B</option>
+          </select>
+        </section>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <section id="uploadSection">
+        <h2 class="section-title">Upload Your <span class="gold">Photo</span></h2>
+        <p class="section-subtitle">Get AI styling advice based on your appearance</p>
+
+        <div class="gender-toggle">
+          <button class="gender-btn active" id="genderFemale">Female</button>
+          <button class="gender-btn" id="genderMale">Male</button>
+        </div>
+
+        <div class="drop-zone" id="dropZone">
+          <div id="dropZoneContent">
+            <div class="camera-icon">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+              </svg>
+            </div>
+            <p><strong>Click to upload</strong> or drag & drop</p>
+          </div>
+          <div id="dropZonePreview" class="hidden">
+            <img id="previewImage" src="" />
+            <button class="remove-image-btn" id="removeImageBtn">✕</button>
+          </div>
+          <input type="file" id="fileInput" hidden accept="image/*" />
+        </div>
+
+        <button class="analyze-btn" id="analyzeBtn" disabled>Analyze My Style</button>
+        <div id="errorMessage"></div>
+      </section>
+
+      <section id="recommendations" class="hidden">
+        <h2 class="section-title">Your <span class="gold">AI Style Guide</span></h2>
+
+        <div class="reco-block">
+          <h3 class="reco-title">📊 Skin Tone Analysis</h3>
+          <div id="skinInfo" class="reco-text"></div>
+        </div>
+
+        <div class="reco-block">
+          <h3 class="reco-title">🎨 Recommended Palette</h3>
+          <div class="palette-row" id="paletteRow"></div>
+        </div>
+
+        <div class="reco-block">
+          <h3 class="reco-title">✨ Styling Recommendations</h3>
+          <div id="recoText" class="reco-text"></div>
+        </div>
+
+        <button class="analyze-btn" id="resetBtn" style="background:transparent; border:2px solid #C9A84C; color:#C9A84C; box-shadow:none;">← Try Again</button>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const $ = (s) => document.querySelector(s);
+      const $$ = (s) => document.querySelectorAll(s);
+
+      const dropZone = $('#dropZone');
+      const fileInput = $('#fileInput');
+      const previewImage = $('#previewImage');
+      const analyzeBtn = $('#analyzeBtn');
+      const loadingOverlay = $('#loadingOverlay');
+      const errorMessage = $('#errorMessage');
+
+      let uploadedFile = null;
+      let selectedGender = 'Female';
+      let selectedTone = 'Fair';
+      let selectedModel = 'llama-3.2-90b-vision-preview';
+
+      // Gender toggle
+      $('#genderFemale').onclick = () => {
+        selectedGender = 'Female';
+        $('#genderFemale').classList.add('active');
+        $('#genderMale').classList.remove('active');
+      };
+      $('#genderMale').onclick = () => {
+        selectedGender = 'Male';
+        $('#genderMale').classList.add('active');
+        $('#genderFemale').classList.remove('active');
+      };
+
+      // Tone selection
+      $$('.swatch').forEach(btn => {
+        btn.onclick = () => {
+          $$('.swatch').forEach(s => s.classList.remove('active'));
+          btn.classList.add('active');
+          selectedTone = btn.dataset.tone;
+        };
+      });
+
+      // Model selection
+      $('#modelSelect').onchange = (e) => {
+        selectedModel = e.target.value;
+      };
+
+      // Upload handling
+      dropZone.onclick = () => fileInput.click();
+      fileInput.onchange = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+          uploadedFile = file;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            previewImage.src = ev.target.result;
+            $('#dropZoneContent').classList.add('hidden');
+            $('#dropZonePreview').classList.remove('hidden');
+            analyzeBtn.disabled = false;
+          };
+          reader.readAsDataURL(file);
+        }
+      };
+
+      $('#removeImageBtn').onclick = (e) => {
+        e.stopPropagation();
+        uploadedFile = null;
+        fileInput.value = '';
+        $('#dropZoneContent').classList.remove('hidden');
+        $('#dropZonePreview').classList.add('hidden');
+        analyzeBtn.disabled = true;
+      };
+
+      function showError(msg) {
+        errorMessage.innerHTML = `<div class="error-message">❌ ${msg}</div>`;
+      }
+
+      function clearError() {
+        errorMessage.innerHTML = '';
+      }
+
+      analyzeBtn.onclick = async () => {
+        clearError();
+        if (!uploadedFile) {
+          showError('Please upload a photo first!');
+          return;
+        }
+
+        loadingOverlay.classList.remove('hidden');
+        spawnParticles();
+
+        let progress = 0;
+        const progFill = $('#loadingProgressFill');
+        const interval = setInterval(() => {
+          progress += Math.random() * 15;
+          if (progress > 90) clearInterval(interval);
+          progFill.style.width = Math.min(progress, 90) + '%';
+        }, 300);
+
+        try {
+          const base64 = await fileToBase64(uploadedFile);
+          const rawBase64 = base64.split(',')[1];
+
+          console.log('Sending to Python API:', { gender: selectedGender, tone: selectedTone, model: selectedModel });
+
+          // Call Python script API
+          const response = await fetch('http://localhost:5000/analyze', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              image: rawBase64,
+              gender: selectedGender,
+              skin_tone: selectedTone,
+              model: selectedModel
+            })
+          });
+
+          if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || `Server error: ${response.status}`);
+          }
+
+          const result = await response.json();
+          progFill.style.width = '100%';
+          setTimeout(() => {
+            loadingOverlay.classList.add('hidden');
+            $('#uploadSection').classList.add('hidden');
+            $('#recommendations').classList.remove('hidden');
+            renderData(result);
+          }, 500);
+
+        } catch (err) {
+          loadingOverlay.classList.add('hidden');
+          clearInterval(interval);
+          console.error('Error:', err);
+          showError(err.message || 'Failed to analyze. Make sure Python API is running on http://localhost:5000');
+        }
+      };
+
+      function renderData(data) {
+        if (data.skin_info) {
+          $('#skinInfo').textContent = data.skin_info;
+        }
+
+        if (data.colorPalette && Array.isArray(data.colorPalette)) {
+          $('#paletteRow').innerHTML = data.colorPalette.map(c => `<div class="palette-chip" style="background:${c.color}"></div>`).join('');
+        }
+
+        if (data.recommendations) {
+          $('#recoText').textContent = data.recommendations;
+        }
+      }
+
+      $('#resetBtn').onclick = () => {
+        clearError();
+        $('#recommendations').classList.add('hidden');
+        $('#uploadSection').classList.remove('hidden');
+      };
+
+      function fileToBase64(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function spawnParticles() {
+        const canvas = $('#particleCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const particles = [];
+        for (let i = 0; i < 50; i++) {
+          particles.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            s: Math.random() * 5 + 1,
+            vx: (Math.random() - 0.5) * 2,
+            vy: (Math.random() - 0.5) * 2,
+            c: ['#C9A84C', '#E6E6FA', '#FFDAB9'][Math.floor(Math.random() * 3)]
+          });
+        }
+        function anim() {
+          if (loadingOverlay.classList.contains('hidden')) return;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          particles.forEach(p => {
+            p.x += p.vx; p.y += p.vy;
+            if (p.x < 0) p.x = canvas.width;
+            if (p.x > canvas.width) p.x = 0;
+            if (p.y < 0) p.y = canvas.height;
+            if (p.y > canvas.height) p.y = 0;
+            ctx.fillStyle = p.c;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.s, 0, Math.PI * 2);
+            ctx.fill();
+          });
+          requestAnimationFrame(anim);
+        }
+        anim();
+      }
+    })();
+  </script>
+</body>
+</html>
